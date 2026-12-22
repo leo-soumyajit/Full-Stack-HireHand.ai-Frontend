@@ -25,13 +25,23 @@ interface Props {
   compact?: boolean;
 }
 
-// ─ visual helpers ─────────────────────────────────────────────
+/**
+ * Match pill — adapts to both light and dark variants.
+ * Colours use the seeker-scope hsl tokens so they shift automatically.
+ */
 function matchPill(p?: number) {
-  if (p == null) return 'bg-slate-100 text-slate-600 ring-slate-200';
-  if (p >= 85) return 'bg-[#0369A1] text-white ring-[#0369A1]';
-  if (p >= 70) return 'bg-sky-50 text-sky-800 ring-sky-200';
-  if (p >= 50) return 'bg-amber-50 text-amber-800 ring-amber-200';
-  return 'bg-slate-50 text-slate-600 ring-slate-200';
+  if (p == null) return 'bg-muted text-muted-foreground ring-border';
+  if (p >= 85) return 'bg-primary text-primary-foreground ring-primary';
+  if (p >= 70) return 'bg-primary/10 text-primary ring-primary/25';
+  if (p >= 50) return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-amber-500/30';
+  return 'bg-muted text-muted-foreground ring-border';
+}
+
+function barColor(score: number) {
+  if (score >= 75) return 'bg-primary';
+  if (score >= 55) return 'bg-sky-500';
+  if (score >= 35) return 'bg-amber-500';
+  return 'bg-muted-foreground/40';
 }
 
 export function JobCard(props: Props) {
@@ -66,17 +76,18 @@ export function JobCard(props: Props) {
     onError: () => { setHidden(false); toast({ title: 'Try again', variant: 'destructive' }); },
     onSuccess: () => { toast({ title: 'Hidden from recommendations' }); invalidate(); },
   });
+  // Mark barColor used by nothing in this file right now but keep for consumers
+  void barColor;
 
   if (hidden) return null;
 
-  // ─ compact (sidebars / similar jobs) ─────────────────────
   if (compact) {
     return (
       <Link to={`/jobs/${job.id}`} className="group pro-card flex items-start gap-3 p-3">
         <CompanyAvatar name={job.company_name} src={job.company_logo} size="sm" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-900 group-hover:text-[#0369A1]">{job.title}</p>
-          <p className="truncate text-xs text-slate-500">{job.company_name || 'Company'} · {job.location}</p>
+          <p className="truncate text-sm font-semibold text-foreground group-hover:text-primary">{job.title}</p>
+          <p className="truncate text-xs text-muted-foreground">{job.company_name || 'Company'} · {job.location}</p>
           {typeof matchPercent === 'number' && (
             <span className={cn('mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1', matchPill(matchPercent))}>
               {matchPercent}% match
@@ -87,40 +98,45 @@ export function JobCard(props: Props) {
     );
   }
 
-  // ─ smart badges (max 2, in order of priority) ─────────────
+  // Smart badges
   const badges: { icon: React.ReactNode; label: string; cls: string }[] = [];
   if (matchPercent != null && matchPercent >= 85) {
-    badges.push({ icon: <Award className="h-3 w-3" />, label: 'Top match', cls: 'bg-[#0369A1] text-white ring-[#0369A1]' });
+    badges.push({ icon: <Award className="h-3 w-3" />, label: 'Top match', cls: 'bg-primary text-primary-foreground ring-primary' });
   }
   if (daysAgo != null && daysAgo <= 1) {
-    badges.push({ icon: <Zap className="h-3 w-3" />, label: daysAgo === 0 ? 'Just posted' : 'New', cls: 'bg-emerald-50 text-emerald-800 ring-emerald-200' });
+    badges.push({
+      icon: <Zap className="h-3 w-3" />,
+      label: daysAgo === 0 ? 'Just posted' : 'New',
+      cls: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 ring-emerald-500/30',
+    });
   }
   if (job.applicant_count >= 25 && badges.length < 2) {
-    badges.push({ icon: <Flame className="h-3 w-3" />, label: 'Actively hiring', cls: 'bg-orange-50 text-orange-800 ring-orange-200' });
+    badges.push({
+      icon: <Flame className="h-3 w-3" />,
+      label: 'Actively hiring',
+      cls: 'bg-orange-500/15 text-orange-700 dark:text-orange-300 ring-orange-500/30',
+    });
   }
 
-  // first-line JD preview (2-3 lines, line-clamped in CSS)
   const snippet = (job.purpose || '').trim().slice(0, 240);
 
   return (
     <article className="pro-card group relative flex flex-col p-5">
-      {/* top row */}
       <div className="flex items-start gap-3">
         <Link to={`/jobs/${job.id}`}>
           <CompanyAvatar name={job.company_name} src={job.company_logo} size="md" />
         </Link>
         <div className="min-w-0 flex-1">
           <Link to={`/jobs/${job.id}`} className="block">
-            <h3 className="font-display truncate text-[17px] font-semibold leading-tight text-slate-900 hover:text-[#0369A1]">
+            <h3 className="font-display truncate text-[17px] font-semibold leading-tight text-foreground hover:text-primary">
               {job.title}
             </h3>
-            <p className="mt-1 truncate text-sm text-slate-600">
+            <p className="mt-1 truncate text-sm text-muted-foreground">
               {job.company_name || 'Company'}
-              {job.business_unit ? <span className="text-slate-400"> · {job.business_unit}</span> : null}
+              {job.business_unit ? <span className="opacity-70"> · {job.business_unit}</span> : null}
             </p>
           </Link>
         </div>
-        {/* match pill — only the % (badge-only, like LinkedIn) */}
         {typeof matchPercent === 'number' && (
           <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-tight ring-1', matchPill(matchPercent))}>
             {matchPercent}%
@@ -128,7 +144,6 @@ export function JobCard(props: Props) {
         )}
       </div>
 
-      {/* smart badges */}
       {badges.length > 0 && (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {badges.map((b) => (
@@ -139,10 +154,9 @@ export function JobCard(props: Props) {
         </div>
       )}
 
-      {/* meta strip */}
-      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+      <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{job.location}</span>
-        <span className="rounded-md bg-slate-50 px-2 py-0.5 font-medium text-slate-700">{job.level}</span>
+        <span className="rounded-md bg-muted px-2 py-0.5 font-medium text-foreground/80">{job.level}</span>
         {job.years_of_experience && (
           <span className="inline-flex items-center gap-1"><Briefcase className="h-3.5 w-3.5" />{job.years_of_experience}y</span>
         )}
@@ -150,25 +164,20 @@ export function JobCard(props: Props) {
         <span className="inline-flex items-center gap-1"><Users className="h-3.5 w-3.5" />{job.applicant_count}</span>
       </div>
 
-      {/* JD snippet */}
       {snippet && (
-        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-slate-600">
-          {snippet}
-        </p>
+        <p className="mt-3 line-clamp-2 text-sm leading-relaxed text-muted-foreground">{snippet}</p>
       )}
 
-      {/* "Why this fits" — single line, subtle (only when AI reason present) */}
       {reason && (
-        <p className="mt-2 border-l-2 border-[#0369A1]/40 pl-3 text-xs italic leading-relaxed text-slate-600">
+        <p className="mt-2 border-l-2 border-primary/40 pl-3 text-xs italic leading-relaxed text-muted-foreground">
           {reason}
         </p>
       )}
 
-      {/* skills row — mixed matched + job skills */}
       {(matchedSkills.length > 0 || job.skills.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-1.5">
           {matchedSkills.slice(0, 4).map((s) => (
-            <span key={`m-${s}`} className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-100">
+            <span key={`m-${s}`} className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
               <CheckCircle2 className="h-3 w-3" /> {s}
             </span>
           ))}
@@ -176,28 +185,27 @@ export function JobCard(props: Props) {
             .filter((s) => !matchedSkills.some((m) => m.toLowerCase() === s.toLowerCase()))
             .slice(0, Math.max(0, 6 - matchedSkills.slice(0, 4).length))
             .map((s) => (
-              <span key={`s-${s}`} className="rounded-md bg-slate-50 px-2 py-0.5 text-xs text-slate-600 ring-1 ring-slate-200">
+              <span key={`s-${s}`} className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground ring-1 ring-border">
                 {s}
               </span>
             ))}
           {missingSkills.length > 0 && (
-            <span className="rounded-md bg-slate-50 px-2 py-0.5 text-xs text-slate-500 ring-1 ring-slate-200">
+            <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground ring-1 ring-border">
               +{missingSkills.length} more
             </span>
           )}
         </div>
       )}
 
-      {/* actions */}
       <div className="mt-4 flex items-center gap-2">
         {alreadyApplied ? (
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-500/30 dark:text-emerald-300">
             <CheckCircle2 className="h-3.5 w-3.5" /> Applied
           </span>
         ) : (
           <button
             onClick={() => navigate(`/jobs/${job.id}`)}
-            className="inline-flex items-center gap-1 rounded-full bg-[#0369A1] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#0C4A6E]"
+            className="inline-flex items-center gap-1 rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground transition-opacity hover:opacity-90"
           >
             <Zap className="h-3.5 w-3.5" /> Easy Apply
           </button>
@@ -207,16 +215,16 @@ export function JobCard(props: Props) {
             <button
               onClick={() => toggleSave.mutate()}
               disabled={toggleSave.isPending}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-600 transition-colors hover:border-[#0369A1]/40 hover:text-[#0369A1]"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary"
               title={localSaved ? 'Unsave' : 'Save'}
             >
               {toggleSave.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" />
-               : localSaved ? <BookmarkCheck className="h-3.5 w-3.5 text-[#0369A1]" /> : <Bookmark className="h-3.5 w-3.5" />}
+               : localSaved ? <BookmarkCheck className="h-3.5 w-3.5 text-primary" /> : <Bookmark className="h-3.5 w-3.5" />}
             </button>
             <button
               onClick={() => dismiss.mutate()}
               disabled={dismiss.isPending}
-              className="ml-auto inline-flex h-8 w-8 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              className="ml-auto inline-flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
               title="Not interested"
             >
               <X className="h-3.5 w-3.5" />

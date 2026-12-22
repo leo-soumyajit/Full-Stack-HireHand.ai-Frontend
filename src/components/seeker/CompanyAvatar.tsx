@@ -5,15 +5,17 @@
 import { cn } from '@/lib/utils';
 import { Building2 } from 'lucide-react';
 
+// Deterministic coloured-initials palette that reads cleanly in BOTH modes.
+// Uses translucent backgrounds (ring + /20 bg) that sit nicely on light and dark.
 const PALETTE = [
-  'bg-sky-100 text-sky-700',
-  'bg-indigo-100 text-indigo-700',
-  'bg-emerald-100 text-emerald-700',
-  'bg-amber-100 text-amber-700',
-  'bg-rose-100 text-rose-700',
-  'bg-violet-100 text-violet-700',
-  'bg-teal-100 text-teal-700',
-  'bg-orange-100 text-orange-700',
+  'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+  'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300',
+  'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+  'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+  'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+  'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+  'bg-teal-500/15 text-teal-700 dark:text-teal-300',
+  'bg-orange-500/15 text-orange-700 dark:text-orange-300',
 ];
 
 function pick(name?: string | null) {
@@ -50,7 +52,7 @@ export function CompanyAvatar({ name, src, size = 'md', className }: Props) {
       <img
         src={src}
         alt=""
-        className={cn('shrink-0 rounded-lg object-cover ring-1 ring-slate-200', sz, className)}
+        className={cn('shrink-0 rounded-lg object-cover ring-1 ring-border', sz, className)}
       />
     );
   }
@@ -58,7 +60,7 @@ export function CompanyAvatar({ name, src, size = 'md', className }: Props) {
   return (
     <div
       className={cn(
-        'flex shrink-0 items-center justify-center rounded-lg font-bold ring-1 ring-slate-200',
+        'flex shrink-0 items-center justify-center rounded-lg font-bold ring-1 ring-border',
         pick(name),
         sz,
         className,

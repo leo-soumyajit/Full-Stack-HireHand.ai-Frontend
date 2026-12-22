@@ -1,20 +1,20 @@
 /*
  * Job-Seeker scoped theme — Flat Design, sky/blue professional palette.
- * Follows the "HireHand Jobs" design system (ui-ux-pro-max):
- *   • Primary #0369A1 (sky-700) — LinkedIn/Naukri trust blue
- *   • Accent  #16A34A (green-600) — success / "Applied"
- *   • Background #F7FAFC — almost-white with a hint of cool
- *   • Card  #FFFFFF — true white, subtle border
- *   • Typography: Lexend (display) + Source Sans 3 (body)
  *
- * The .seeker-scope class overrides shadcn tokens for every element
- * inside the seeker subtree, including in dark mode (`.dark .seeker-scope`),
- * so the HR dashboard's theme stays exactly as the user configured it.
+ * Supports BOTH light and dark modes cleanly:
+ *   • .seeker-scope by itself         → light variant
+ *   • .dark .seeker-scope             → dark variant
+ *
+ * The outer ThemeProvider toggles the `.dark` class on <html>, so seeker
+ * pages follow the user's chosen theme (default = dark). HR dashboard
+ * uses the same mechanism and is unaffected because it doesn't carry
+ * the .seeker-scope class.
+ *
+ * Typography: Lexend (display) + Source Sans 3 (body).
  */
 
-.seeker-scope,
-.dark .seeker-scope {
-  /* Core (HSL triplets — shadcn expects these raw) */
+/* ── Light variant (default inside .seeker-scope) ─────────── */
+.seeker-scope {
   --background: 210 40% 98%;          /* #F7FAFC */
   --foreground: 215 28% 17%;          /* #1F2937 */
   --card: 0 0% 100%;                  /* #FFFFFF */
@@ -22,10 +22,10 @@
   --popover: 0 0% 100%;
   --popover-foreground: 215 28% 17%;
 
-  --primary: 202 94% 32%;             /* #0369A1  (sky-700) */
+  --primary: 202 94% 32%;             /* #0369A1 — sky-700 */
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 199 89% 48%;           /* #0EA5E9  (sky-500) */
+  --secondary: 199 89% 48%;           /* #0EA5E9 */
   --secondary-foreground: 222 47% 11%;
 
   --muted: 210 40% 96%;               /* #F1F5F9 */
@@ -34,7 +34,7 @@
   --accent: 210 40% 96%;
   --accent-foreground: 202 94% 32%;
 
-  --destructive: 0 72% 51%;           /* #DC2626 */
+  --destructive: 0 72% 51%;
   --destructive-foreground: 0 0% 100%;
 
   --border: 214 32% 91%;              /* #E2E8F0 */
@@ -43,13 +43,79 @@
 
   --radius: 0.75rem;
 
+  /* Named tokens used by components. Keep in sync with dark variant. */
+  --seeker-bg: 210 40% 98%;
+  --seeker-surface: 0 0% 100%;
+  --seeker-border: 214 32% 91%;
+  --seeker-border-strong: 213 27% 84%;    /* slate-300 */
+  --seeker-text: 215 28% 17%;
+  --seeker-text-muted: 215 16% 47%;
+  --seeker-text-faint: 215 20% 65%;       /* slate-400 */
+  --seeker-brand: 202 94% 32%;            /* sky-700 */
+  --seeker-brand-fg: 0 0% 100%;
+  --seeker-brand-soft: 202 94% 95%;       /* very light sky bg for chips */
+  --seeker-success: 142 72% 35%;          /* emerald-600 */
+  --seeker-success-soft: 142 76% 94%;
+  --seeker-warn: 32 95% 44%;              /* amber-600 */
+  --seeker-warn-soft: 48 96% 89%;
+  --seeker-card-shadow: 0 1px 2px 0 rgb(15 23 42 / 0.05);
+  --seeker-card-shadow-hover: 0 8px 24px -12px rgb(3 105 161 / 0.18);
+
   color-scheme: light;
 }
 
-/* Surface + typography inside the scope */
+/* ── Dark variant ─────────────────────────────────────────── */
+.dark .seeker-scope {
+  --background: 220 24% 6%;           /* #0A0F17 */
+  --foreground: 213 31% 93%;          /* #E2E8F0 */
+  --card: 220 20% 10%;                /* #141A24 */
+  --card-foreground: 213 31% 93%;
+  --popover: 220 20% 10%;
+  --popover-foreground: 213 31% 93%;
+
+  --primary: 199 89% 55%;             /* #38BDF8 — sky-400: pops on dark */
+  --primary-foreground: 220 24% 6%;
+
+  --secondary: 199 89% 48%;
+  --secondary-foreground: 213 31% 93%;
+
+  --muted: 220 16% 14%;               /* slightly lighter than card */
+  --muted-foreground: 215 20% 65%;
+
+  --accent: 220 16% 14%;
+  --accent-foreground: 199 89% 70%;
+
+  --destructive: 0 62% 55%;
+  --destructive-foreground: 213 31% 93%;
+
+  --border: 220 15% 17%;              /* #232C3B */
+  --input: 220 15% 17%;
+  --ring: 199 89% 55%;
+
+  --seeker-bg: 220 24% 6%;
+  --seeker-surface: 220 20% 10%;
+  --seeker-border: 220 15% 17%;
+  --seeker-border-strong: 220 14% 22%;
+  --seeker-text: 213 31% 93%;
+  --seeker-text-muted: 215 20% 65%;
+  --seeker-text-faint: 215 14% 45%;
+  --seeker-brand: 199 89% 55%;
+  --seeker-brand-fg: 220 24% 6%;
+  --seeker-brand-soft: 220 20% 14%;       /* dark-friendly brand chip bg */
+  --seeker-success: 142 60% 45%;
+  --seeker-success-soft: 142 40% 14%;
+  --seeker-warn: 38 92% 55%;
+  --seeker-warn-soft: 32 40% 15%;
+  --seeker-card-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.4);
+  --seeker-card-shadow-hover: 0 8px 24px -8px rgb(56 189 248 / 0.25);
+
+  color-scheme: dark;
+}
+
+/* ── Base surface + typography ────────────────────────────── */
 .seeker-scope {
-  background: hsl(var(--background));
-  color: hsl(var(--foreground));
+  background: hsl(var(--seeker-bg));
+  color: hsl(var(--seeker-text));
   font-family: 'Source Sans 3', 'Inter', system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   letter-spacing: -0.005em;
@@ -63,8 +129,7 @@
   letter-spacing: -0.015em;
 }
 
-/* Flat Design — drop gradients + heavy shadows from the HR theme.
-   Keep ONE soft card shadow for depth, no colored glows. */
+/* Flat Design — drop HR theme's gradients/glass */
 .seeker-scope .gradient-primary {
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
@@ -74,31 +139,28 @@
   border: 1px solid hsl(var(--border));
   backdrop-filter: none;
 }
-.seeker-scope .bg-dot-grid {
-  background-image: radial-gradient(hsl(var(--border)) 1px, transparent 1px);
-  background-size: 24px 24px;
-}
 
-/* Pleasant default elevation for cards (keeps Flat but readable) */
+/* Pro card — subtle border, soft shadow lift on hover */
 .seeker-scope .pro-card {
-  background: hsl(var(--card));
-  border: 1px solid hsl(var(--border));
+  background: hsl(var(--seeker-surface));
+  border: 1px solid hsl(var(--seeker-border));
   border-radius: calc(var(--radius) + 2px);
+  box-shadow: var(--seeker-card-shadow);
   transition: border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
 .seeker-scope .pro-card:hover {
-  border-color: hsl(var(--primary) / 0.35);
-  box-shadow: 0 8px 24px -12px hsl(var(--primary) / 0.18);
+  border-color: hsl(var(--primary) / 0.45);
+  box-shadow: var(--seeker-card-shadow-hover);
 }
 
-/* Soft brand chip used for "Applied / Match" tags */
+/* Soft brand chip */
 .seeker-scope .chip-brand {
-  background: hsl(var(--primary) / 0.08);
-  color: hsl(var(--primary));
-  border: 1px solid hsl(var(--primary) / 0.25);
+  background: hsl(var(--seeker-brand-soft));
+  color: hsl(var(--seeker-brand));
+  border: 1px solid hsl(var(--seeker-brand) / 0.25);
 }
 
-/* Focus ring — WCAG-friendly */
+/* Focus ring — WCAG */
 .seeker-scope :focus-visible {
   outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;

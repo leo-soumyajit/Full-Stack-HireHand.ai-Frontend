@@ -440,6 +440,9 @@ export default function Signup() {
             Sign in
           </Link>
         </p>
+        <p className="text-center text-xs text-muted-foreground">
+          Looking for a job? <Link to="/seeker/signup" className="text-primary hover:underline">Create a job-seeker profile</Link>
+        </p>
       </div>
     </div>
   );

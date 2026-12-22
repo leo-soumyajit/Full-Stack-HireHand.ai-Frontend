@@ -1,22 +1,20 @@
 /**
  * SeekerLayout — scoped design system wrapper for all job-seeker pages.
  *
- * Why scoped: HR dashboard keeps its own theme/dark-mode toggle untouched.
- * The seeker side of the product is a public, trust-driven job portal that
- * (like LinkedIn and Naukri) is always rendered in a professional light
- * theme with a sky/blue palette and Lexend/Source Sans 3 typography.
+ * Scoped palette: HR dashboard keeps its existing dark/light palette
+ * untouched. The seeker side overrides shadcn tokens with the Flat-Design
+ * sky/blue palette inside its DOM subtree only.
  *
- * The wrapper:
- *   • forces .light color-scheme regardless of the outer ThemeProvider
- *   • swaps shadcn tokens (--background, --primary, --card, …) to the
- *     Flat-Design sky palette inside its DOM subtree only
- *   • loads Lexend + Source Sans 3 once per session
+ * Theme follows the global ThemeProvider (default: dark). Both dark and
+ * light variants are defined in `styles/seeker.css`; a user who toggles
+ * the theme sees the correct variant without any JS switching logic here.
+ *
+ * Also loads Lexend + Source Sans 3 once per session.
  */
 import { useEffect } from 'react';
 import '@/styles/seeker.css';
 
 export function SeekerLayout({ children }: { children: React.ReactNode }) {
-  // Lazy-load Google Fonts exactly once across the app
   useEffect(() => {
     const id = 'seeker-fonts';
     if (document.getElementById(id)) return;
@@ -28,9 +26,5 @@ export function SeekerLayout({ children }: { children: React.ReactNode }) {
     document.head.appendChild(link);
   }, []);
 
-  return (
-    <div className="seeker-scope" data-theme="light">
-      {children}
-    </div>
-  );
+  return <div className="seeker-scope">{children}</div>;
 }

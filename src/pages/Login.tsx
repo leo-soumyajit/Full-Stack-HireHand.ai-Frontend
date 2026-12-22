@@ -57,8 +57,14 @@ export default function Login() {
               <Sparkles className="h-7 w-7 text-primary-foreground" />
             </div>
           </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">
+            Recruiter / HR
+          </span>
           <h1 className="text-3xl font-bold font-display tracking-tight text-foreground">Welcome Back</h1>
           <p className="text-muted-foreground text-sm">Sign in to continue to HireHand AI</p>
+          <p className="text-xs text-muted-foreground">
+            Looking for a job? <Link to="/seeker/login" className="text-primary hover:underline">Job-seeker sign in</Link>
+          </p>
         </div>
 
         <form onSubmit={handleSubmit} className="glass-strong rounded-2xl p-8 space-y-6">

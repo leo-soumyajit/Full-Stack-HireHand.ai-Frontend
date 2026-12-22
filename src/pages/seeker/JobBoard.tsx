@@ -46,7 +46,6 @@ export default function JobBoard() {
     queryKey: ['jobs', q, location],
     queryFn: () => seekerApi.listJobs({ q: q || undefined, location: location || undefined }),
   });
-
   const { data: recs } = useQuery({
     queryKey: ['recommendations-for-board'],
     queryFn: () => seekerApi.recommendations({ limit: 50 }),
@@ -66,7 +65,6 @@ export default function JobBoard() {
 
   const canPersonalise = isAuth && !!seeker?.has_resume && !!recs;
 
-  // ─ derive which jobs to show per tab ───────────────────
   const activeJobs = useMemo<Job[]>(() => {
     if (!jobs) return [];
     if (tab === 'saved') return (saved || []).map((r) => r.job);
@@ -79,7 +77,6 @@ export default function JobBoard() {
     return jobs as Job[];
   }, [jobs, saved, recs, tab, canPersonalise]);
 
-  // ─ filtering + sort ────────────────────────────────────
   const filtered = useMemo(() => {
     let xs = activeJobs;
     if (levels.size) xs = xs.filter((j) => levels.has(j.level));
@@ -108,7 +105,6 @@ export default function JobBoard() {
   };
   const activeFilterCount = levels.size + (dateWindow != null ? 1 : 0) + (remoteOnly ? 1 : 0);
 
-  // ─ Trending companies (unique company names from recs or jobs) ──
   const trendingCompanies = useMemo(() => {
     const src = (recs || []).slice(0, 10).map((r) => r.job);
     const seen = new Set<string>();
@@ -126,79 +122,75 @@ export default function JobBoard() {
 
   const popularSearches = ['Frontend Engineer', 'Backend', 'Full Stack', 'Data Analyst', 'Product Manager', 'DevOps'];
 
-  // ─ hero headline ─
   const heroHeadline = (() => {
-    if (!isAuth) return <>Find a job that <span className="text-[#0369A1]">fits you</span></>;
+    if (!isAuth) return <>Find a job that <span className="text-primary">fits you</span></>;
     const name = seeker?.name?.split(' ')[0] || 'there';
-    if (!canPersonalise) return <>Hi {name}, <span className="text-[#0369A1]">let's find your next role</span></>;
+    if (!canPersonalise) return <>Hi {name}, <span className="text-primary">let's find your next role</span></>;
     const role = seeker?.current_role || seeker?.headline || 'your profile';
-    return <>Hi {name}, <span className="text-[#0369A1]">{recs!.length}</span> roles match your <span className="whitespace-nowrap">{role}</span></>;
+    return <>Hi {name}, <span className="text-primary">{recs!.length}</span> roles match your <span className="whitespace-nowrap">{role}</span></>;
   })();
 
   return (
-    <div className="min-h-screen bg-[#F7FAFC]">
+    <div className="min-h-screen bg-background">
       <SeekerNav />
 
-      {/* ─── Hero ────────────────────────────────────── */}
-      <section className="relative overflow-hidden border-b border-slate-200 bg-white">
-        {/* subtle, non-"AI-looking" dot grid */}
+      {/* ── Hero ────────────────────── */}
+      <section className="relative overflow-hidden border-b border-border bg-card">
         <div
           aria-hidden
-          className="absolute inset-0 opacity-[0.35]"
+          className="absolute inset-0 opacity-[0.22]"
           style={{
-            backgroundImage: 'radial-gradient(#CBD5E1 1px, transparent 1px)',
+            backgroundImage: 'radial-gradient(hsl(var(--muted-foreground)) 1px, transparent 1px)',
             backgroundSize: '22px 22px',
             maskImage: 'linear-gradient(to bottom, black 20%, transparent 100%)',
           }}
         />
         <div className="relative mx-auto max-w-7xl px-4 py-12 sm:py-16">
           <div className="mx-auto max-w-3xl text-center">
-            <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[42px]">
+            <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-[42px]">
               {heroHeadline}
             </h1>
-            <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600 sm:text-base">
+            <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
               {isAuth
                 ? "Only roles that actually fit your skills, experience and preferences — no noise."
-                : <>Smart job matches from companies hiring right now. <Link to="/seeker/signup" className="font-semibold text-[#0369A1] hover:underline">Create a free profile</Link> to personalise this feed.</>}
+                : <>Smart job matches from companies hiring right now. <Link to="/seeker/signup" className="font-semibold text-primary hover:underline">Create a free profile</Link> to personalise this feed.</>}
             </p>
 
-            {/* Big search bar */}
             <form onSubmit={(e) => e.preventDefault()}
-              className="mx-auto mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-[0_8px_32px_-12px_rgba(3,105,161,0.15)] sm:flex-row sm:rounded-full sm:border sm:p-1.5">
+              className="mx-auto mt-7 flex max-w-2xl flex-col gap-2 rounded-2xl border border-border bg-card p-2 shadow-lg shadow-primary/5 sm:flex-row sm:rounded-full sm:p-1.5">
               <div className="relative flex-1">
-                <Search className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-slate-400" />
+                <Search className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-muted-foreground" />
                 <input
                   value={q}
                   onChange={(e) => setQ(e.target.value)}
                   placeholder="Job title, skill or company"
-                  className="w-full rounded-xl border-0 bg-transparent py-3 pl-11 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none sm:rounded-full"
+                  className="w-full rounded-xl border-0 bg-transparent py-3 pl-11 pr-3 text-sm text-foreground placeholder:text-muted-foreground outline-none sm:rounded-full"
                 />
               </div>
-              <div className="relative flex-1 border-t border-slate-100 sm:border-l sm:border-t-0">
-                <MapPin className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-slate-400" />
+              <div className="relative flex-1 border-t border-border sm:border-l sm:border-t-0">
+                <MapPin className="pointer-events-none absolute left-4 top-3.5 h-4 w-4 text-muted-foreground" />
                 <input
                   value={location}
                   onChange={(e) => setLocation(e.target.value)}
                   placeholder="City or Remote"
-                  className="w-full rounded-xl border-0 bg-transparent py-3 pl-11 pr-3 text-sm text-slate-900 placeholder:text-slate-400 outline-none sm:rounded-full"
+                  className="w-full rounded-xl border-0 bg-transparent py-3 pl-11 pr-3 text-sm text-foreground placeholder:text-muted-foreground outline-none sm:rounded-full"
                 />
               </div>
               <button
                 type="submit"
-                className="shrink-0 rounded-xl bg-[#0369A1] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#0C4A6E] sm:rounded-full"
+                className="shrink-0 rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90 sm:rounded-full"
               >
                 Search
               </button>
             </form>
 
-            {/* Popular searches */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-slate-500">
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 text-xs text-muted-foreground">
               <span>Popular:</span>
               {popularSearches.map((s) => (
                 <button
                   key={s}
                   onClick={() => setQ(s)}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1 font-medium text-slate-700 transition-colors hover:border-[#0369A1]/40 hover:text-[#0369A1]"
+                  className="rounded-full border border-border bg-card px-3 py-1 font-medium text-foreground/80 transition-colors hover:border-primary/40 hover:text-primary"
                 >
                   {s}
                 </button>
@@ -206,21 +198,20 @@ export default function JobBoard() {
             </div>
           </div>
 
-          {/* Trending companies strip */}
           {trendingCompanies.length > 0 && (
             <div className="relative mx-auto mt-10 max-w-5xl">
               <div className="mb-3 flex items-center justify-between">
-                <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  <TrendingUp className="h-3.5 w-3.5 text-[#0369A1]" /> Companies hiring now
+                <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <TrendingUp className="h-3.5 w-3.5 text-primary" /> Companies hiring now
                 </h3>
-                <span className="text-xs text-slate-400">{jobs?.length ?? 0} open roles</span>
+                <span className="text-xs text-muted-foreground">{jobs?.length ?? 0} open roles</span>
               </div>
               <div className="flex flex-wrap items-center justify-center gap-3">
                 {trendingCompanies.map((c) => (
-                  <div key={c.name} className="flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5">
+                  <div key={c.name} className="flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1.5">
                     <CompanyAvatar name={c.name} src={c.logo} size="sm" className="h-6 w-6 rounded-full" />
-                    <span className="text-xs font-medium text-slate-700">{c.name}</span>
-                    {c.count > 1 && <span className="text-[10px] text-slate-400">×{c.count}</span>}
+                    <span className="text-xs font-medium text-foreground">{c.name}</span>
+                    {c.count > 1 && <span className="text-[10px] text-muted-foreground">×{c.count}</span>}
                   </div>
                 ))}
               </div>
@@ -229,42 +220,31 @@ export default function JobBoard() {
         </div>
       </section>
 
-      {/* ─── Tabs ─────────────────────────────────────── */}
-      <div className="sticky top-16 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+      {/* ── Tabs ────────────────────── */}
+      <div className="sticky top-16 z-30 border-b border-border bg-background/95 backdrop-blur">
         <div className="mx-auto flex max-w-7xl items-center gap-1 overflow-x-auto px-4">
-          <Tab id="recommended" active={tab} onClick={setTab} count={canPersonalise ? recs!.length : null}>
-            Recommended
-          </Tab>
-          <Tab id="recent" active={tab} onClick={setTab} count={jobs?.length ?? null}>
-            Recent
-          </Tab>
-          {isAuth && (
-            <Tab id="saved" active={tab} onClick={setTab} count={saved?.length ?? null}>
-              Saved
-            </Tab>
-          )}
-          <Tab id="all" active={tab} onClick={setTab} count={jobs?.length ?? null}>
-            All jobs
-          </Tab>
+          <Tab id="recommended" active={tab} onClick={setTab} count={canPersonalise ? recs!.length : null}>Recommended</Tab>
+          <Tab id="recent" active={tab} onClick={setTab} count={jobs?.length ?? null}>Recent</Tab>
+          {isAuth && <Tab id="saved" active={tab} onClick={setTab} count={saved?.length ?? null}>Saved</Tab>}
+          <Tab id="all" active={tab} onClick={setTab} count={jobs?.length ?? null}>All jobs</Tab>
         </div>
       </div>
 
-      {/* ─── Body: filter rail + grid ─────────────────── */}
+      {/* ── Body ────────────────────── */}
       <section className="mx-auto max-w-7xl px-4 py-8">
         <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
-          {/* Filter rail */}
           <aside className={cn(
-            'h-fit rounded-xl border border-slate-200 bg-white p-4 lg:sticky lg:top-32',
+            'h-fit rounded-xl border border-border bg-card p-4 lg:sticky lg:top-32',
             filterOpen ? 'block' : 'hidden lg:block',
           )}>
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-display text-sm font-semibold text-slate-900">
+              <h3 className="font-display text-sm font-semibold text-foreground">
                 Filters {activeFilterCount > 0 && (
-                  <span className="ml-1 rounded-full bg-[#0369A1]/10 px-2 py-0.5 text-xs text-[#0369A1]">{activeFilterCount}</span>
+                  <span className="ml-1 rounded-full bg-primary/15 px-2 py-0.5 text-xs text-primary">{activeFilterCount}</span>
                 )}
               </h3>
               {activeFilterCount > 0 && (
-                <button onClick={clearAll} className="text-xs font-medium text-[#0369A1] hover:underline">Clear all</button>
+                <button onClick={clearAll} className="text-xs font-medium text-primary hover:underline">Clear all</button>
               )}
             </div>
 
@@ -277,8 +257,8 @@ export default function JobBoard() {
                     className={cn(
                       'rounded-full border px-3 py-1 text-xs transition-colors',
                       levels.has(l)
-                        ? 'border-[#0369A1] bg-[#0369A1]/8 font-semibold text-[#0369A1]'
-                        : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300',
+                        ? 'border-primary bg-primary/10 font-semibold text-primary'
+                        : 'border-border bg-card text-foreground/80 hover:border-primary/30',
                     )}
                   >
                     {l}
@@ -290,13 +270,8 @@ export default function JobBoard() {
             <FilterBlock title="Date posted">
               <div className="space-y-1.5">
                 {DATE_WINDOWS.map((d) => (
-                  <label key={d.label} className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                    <input
-                      type="radio"
-                      checked={dateWindow === d.days}
-                      onChange={() => setDateWindow(d.days)}
-                      className="h-4 w-4 accent-[#0369A1]"
-                    />
+                  <label key={d.label} className="flex cursor-pointer items-center gap-2 text-sm text-foreground/85">
+                    <input type="radio" checked={dateWindow === d.days} onChange={() => setDateWindow(d.days)} className="h-4 w-4 accent-primary" />
                     {d.label}
                   </label>
                 ))}
@@ -304,42 +279,36 @@ export default function JobBoard() {
             </FilterBlock>
 
             <FilterBlock title="Workplace">
-              <label className="flex cursor-pointer items-center gap-2 text-sm text-slate-700">
-                <input
-                  type="checkbox"
-                  checked={remoteOnly}
-                  onChange={(e) => setRemoteOnly(e.target.checked)}
-                  className="h-4 w-4 accent-[#0369A1]"
-                />
+              <label className="flex cursor-pointer items-center gap-2 text-sm text-foreground/85">
+                <input type="checkbox" checked={remoteOnly} onChange={(e) => setRemoteOnly(e.target.checked)} className="h-4 w-4 accent-primary" />
                 Remote only
               </label>
             </FilterBlock>
           </aside>
 
-          {/* Results */}
           <div>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <p className="text-sm text-slate-500">
+              <p className="text-sm text-muted-foreground">
                 {isLoading ? 'Loading…' : (
                   <>
-                    <span className="font-semibold text-slate-800">{filtered.length}</span>{' '}
+                    <span className="font-semibold text-foreground">{filtered.length}</span>{' '}
                     {tab === 'recommended' && canPersonalise ? 'personalised matches' : `role${filtered.length !== 1 ? 's' : ''}`}
                   </>
                 )}
               </p>
               <div className="flex items-center gap-2">
                 <button
-                  className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 lg:hidden"
+                  className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-3 py-1.5 text-xs font-medium text-foreground/85 lg:hidden"
                   onClick={() => setFilterOpen((o) => !o)}
                 >
                   {filterOpen ? <X className="h-3.5 w-3.5" /> : <Filter className="h-3.5 w-3.5" />}
                   Filters {activeFilterCount > 0 && `(${activeFilterCount})`}
                 </button>
-                <label className="text-xs text-slate-500">Sort:</label>
+                <label className="text-xs text-muted-foreground">Sort:</label>
                 <select
                   value={sort}
                   onChange={(e) => setSort(e.target.value as SortMode)}
-                  className="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-700 outline-none focus:border-[#0369A1]"
+                  className="rounded-full border border-border bg-card px-3 py-1.5 text-xs text-foreground outline-none focus:border-primary"
                 >
                   <option value="relevance">Best match</option>
                   <option value="newest">Newest</option>
@@ -382,32 +351,34 @@ export default function JobBoard() {
   );
 }
 
-function Tab({ id, active, onClick, children, count }: { id: TabId; active: TabId; onClick: (t: TabId) => void; children: React.ReactNode; count?: number | null }) {
+function Tab({ id, active, onClick, children, count }: {
+  id: TabId; active: TabId; onClick: (t: TabId) => void; children: React.ReactNode; count?: number | null;
+}) {
   const is = id === active;
   return (
     <button
       onClick={() => onClick(id)}
       className={cn(
         'relative whitespace-nowrap px-4 py-3 text-sm font-medium transition-colors',
-        is ? 'text-[#0369A1]' : 'text-slate-600 hover:text-slate-900',
+        is ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
       )}
     >
       {children}
       {count != null && (
         <span className={cn(
           'ml-1.5 rounded-full px-1.5 py-0 text-[10px] font-semibold',
-          is ? 'bg-[#0369A1]/10 text-[#0369A1]' : 'bg-slate-100 text-slate-500',
+          is ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground',
         )}>{count}</span>
       )}
-      {is && <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-[#0369A1]" />}
+      {is && <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-primary" />}
     </button>
   );
 }
 
 function FilterBlock({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="border-t border-slate-100 py-4 first:border-t-0 first:pt-0">
-      <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">{title}</h4>
+    <div className="border-t border-border/60 py-4 first:border-t-0 first:pt-0">
+      <h4 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</h4>
       {children}
     </div>
   );
@@ -423,24 +394,24 @@ function EmptyBoard({
     msg = "You haven't saved any jobs yet. Tap the bookmark icon on a job to save it.";
   } else if (tab === 'recommended' && isAuth && !canPersonalise) {
     msg = 'Upload your resume to unlock personalised matches.';
-    cta = <Link to="/seeker/onboarding" className="rounded-full bg-[#0369A1] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#0C4A6E]">Complete profile</Link>;
+    cta = <Link to="/seeker/onboarding" className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">Complete profile</Link>;
   } else if (tab === 'recommended' && canPersonalise) {
     msg = 'No published jobs fit your profile with these filters. Try widening filters or switch to "All jobs".';
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center text-slate-500">
+    <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-16 text-center text-muted-foreground">
       <Briefcase className="h-10 w-10 opacity-40" />
       <p className="max-w-md text-sm leading-relaxed">{msg}</p>
       <div className="flex items-center gap-2">
         {activeFilterCount > 0 && (
-          <button onClick={onClear} className="rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-medium text-slate-700 hover:border-[#0369A1]/40">
+          <button onClick={onClear} className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground/85 hover:border-primary/40">
             Clear filters
           </button>
         )}
         {cta}
         {!cta && isAuth && (
-          <Link to="/seeker/dashboard" className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-medium text-slate-700 hover:border-[#0369A1]/40">
+          <Link to="/seeker/dashboard" className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground/85 hover:border-primary/40">
             <Sparkles className="h-3.5 w-3.5" /> Go to dashboard <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         )}

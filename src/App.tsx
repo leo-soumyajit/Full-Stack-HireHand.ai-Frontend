@@ -25,6 +25,7 @@ import SeekerSignup from "./pages/seeker/SeekerSignup";
 import SeekerResetPassword from "./pages/seeker/SeekerResetPassword";
 import Onboarding from "./pages/seeker/Onboarding";
 import SeekerDashboard from "./pages/seeker/SeekerDashboard";
+import GetStarted from "./pages/seeker/GetStarted";
 
 const seek = (el: React.ReactNode) => <SeekerLayout>{el}</SeekerLayout>;
 import "@/styles/ai-interview.css";
@@ -33,7 +34,7 @@ const queryClient = new QueryClient();
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <ThemeProvider defaultTheme="light" storageKey="interview-ai-theme">
+    <ThemeProvider defaultTheme="dark" storageKey="interview-ai-theme">
       <TooltipProvider>
         <Toaster />
         <Sonner />
@@ -53,7 +54,8 @@ const App = () => (
                   </ProtectedRoute>
                 } 
               />
-              {/* ── Job Seeker Portal (scoped light theme) ── */}
+              {/* ── Job Seeker Portal (scoped Flat palette, dark/light aware) ── */}
+              <Route path="/get-started" element={seek(<GetStarted />)} />
               <Route path="/jobs" element={seek(<JobBoard />)} />
               <Route path="/jobs/:id" element={seek(<JobDetail />)} />
               <Route path="/seeker/login" element={seek(<SeekerLogin />)} />

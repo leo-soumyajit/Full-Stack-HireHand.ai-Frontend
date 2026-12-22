@@ -37,6 +37,9 @@ export default function SeekerLogin() {
               <Briefcase className="h-7 w-7 text-primary-foreground" />
             </div>
           </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary ring-1 ring-primary/20">
+            Job seeker
+          </span>
           <h1 className="text-3xl font-bold font-display tracking-tight text-foreground">Welcome Back</h1>
           <p className="text-muted-foreground text-sm">Sign in to your job-seeker account</p>
         </div>
