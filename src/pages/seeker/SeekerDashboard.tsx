@@ -92,16 +92,23 @@ export default function SeekerDashboard() {
             <Section
               title="Jobs picked for you"
               subtitle={canShowPicks(seeker, recs)
-                ? `Hand-ranked from ${recs?.length || 0} relevant roles`
+                ? (recs && recs.length > 0
+                    ? `${recs.length} role${recs.length === 1 ? '' : 's'} match your profile`
+                    : 'Only roles that fit your profile')
                 : 'Complete your profile to unlock'}
-              action={<Link to="/jobs" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">See all <ArrowRight className="h-3.5 w-3.5" /></Link>}
+              action={recs && recs.length > 4 ? <Link to="/jobs" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">See all <ArrowRight className="h-3.5 w-3.5" /></Link> : undefined}
             >
               {!seeker?.has_resume ? (
-                <EmptyState icon={<Sparkles />} text="Upload your resume — our AI matches you to jobs that fit your skills, not just keywords." cta="Complete profile" to="/seeker/onboarding" />
+                <EmptyState
+                  icon={<Sparkles />}
+                  text="Upload your resume — our AI matches you to jobs that fit your skills, not just keywords."
+                  cta="Complete profile"
+                  to="/seeker/onboarding"
+                />
               ) : recsLoading ? (
                 <GridSkeleton count={4} />
               ) : topPicks.length === 0 ? (
-                <EmptyState icon={<Briefcase />} text="No matches yet — we only surface roles that actually fit. New jobs are added every day." cta="Browse all jobs" to="/jobs" />
+                <NoMatchesState />
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2">
                   {topPicks.map((r) => (
@@ -379,6 +386,37 @@ function EmptyState({ icon, text, cta, to }: { icon: React.ReactNode; text: stri
         </Link>
       )}
       <Bookmark className="hidden" />
+    </div>
+  );
+}
+
+/**
+ * No-matches state — honest, no cross-domain fallback.
+ * We intentionally DO NOT point the user to "Browse all jobs" here,
+ * because that would surface roles outside their profile domain.
+ */
+function NoMatchesState() {
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-card px-6 py-14 text-center">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 mx-auto h-40 w-40 rounded-full bg-primary/5 blur-3xl" />
+      <div className="relative flex flex-col items-center gap-3">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/15">
+          <Sparkles className="h-6 w-6 text-primary" />
+        </div>
+        <h3 className="font-display text-base font-semibold text-foreground">No matches for your profile yet</h3>
+        <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted-foreground">
+          We only surface roles that genuinely fit your skills, experience and preferences —
+          nothing off-topic. New jobs are posted every day; check back soon.
+        </p>
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+          <Link
+            to="/seeker/onboarding"
+            className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground/85 hover:border-primary/40 hover:text-primary"
+          >
+            <Pencil className="h-3.5 w-3.5" /> Add more skills
+          </Link>
+        </div>
+      </div>
     </div>
   );
 }

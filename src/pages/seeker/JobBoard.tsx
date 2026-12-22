@@ -387,34 +387,46 @@ function FilterBlock({ title, children }: { title: string; children: React.React
 function EmptyBoard({
   tab, canPersonalise, isAuth, onClear, activeFilterCount,
 }: { tab: TabId; canPersonalise: boolean; isAuth: boolean; onClear: () => void; activeFilterCount: number }) {
-  let msg = 'No jobs match your filters. Try adjusting them.';
+  let title = 'No jobs match your filters';
+  let msg = 'Try adjusting your filters to see more roles.';
   let cta: React.ReactNode = null;
 
   if (tab === 'saved') {
-    msg = "You haven't saved any jobs yet. Tap the bookmark icon on a job to save it.";
+    title = 'Nothing saved yet';
+    msg = 'Tap the bookmark icon on any job to save it for later.';
   } else if (tab === 'recommended' && isAuth && !canPersonalise) {
-    msg = 'Upload your resume to unlock personalised matches.';
+    title = 'Unlock personalised matches';
+    msg = 'Upload your resume so our AI can match you to the right roles.';
     cta = <Link to="/seeker/onboarding" className="rounded-full bg-primary px-4 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">Complete profile</Link>;
   } else if (tab === 'recommended' && canPersonalise) {
-    msg = 'No published jobs fit your profile with these filters. Try widening filters or switch to "All jobs".';
+    // Honest copy — we don't push them to "All jobs" since that would include
+    // off-domain roles the recommendation engine deliberately filters out.
+    title = 'No matches for your profile yet';
+    msg = 'We only surface roles that genuinely fit your skills and experience. New jobs are posted every day — check back soon, or add more skills to your profile.';
+    cta = (
+      <Link to="/seeker/onboarding" className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground/85 hover:border-primary/40 hover:text-primary">
+        Add more skills
+      </Link>
+    );
   }
 
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-border bg-card px-6 py-16 text-center text-muted-foreground">
-      <Briefcase className="h-10 w-10 opacity-40" />
-      <p className="max-w-md text-sm leading-relaxed">{msg}</p>
-      <div className="flex items-center gap-2">
-        {activeFilterCount > 0 && (
-          <button onClick={onClear} className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground/85 hover:border-primary/40">
-            Clear filters
-          </button>
-        )}
-        {cta}
-        {!cta && isAuth && (
-          <Link to="/seeker/dashboard" className="inline-flex items-center gap-1 rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground/85 hover:border-primary/40">
-            <Sparkles className="h-3.5 w-3.5" /> Go to dashboard <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        )}
+    <div className="relative overflow-hidden rounded-2xl border border-border bg-card px-6 py-16 text-center">
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 mx-auto h-40 w-40 rounded-full bg-primary/5 blur-3xl" />
+      <div className="relative flex flex-col items-center gap-3">
+        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 ring-1 ring-primary/15">
+          <Briefcase className="h-6 w-6 text-primary" />
+        </div>
+        <h3 className="font-display text-base font-semibold text-foreground">{title}</h3>
+        <p className="mx-auto max-w-sm text-sm leading-relaxed text-muted-foreground">{msg}</p>
+        <div className="mt-1 flex items-center gap-2">
+          {activeFilterCount > 0 && (
+            <button onClick={onClear} className="rounded-full border border-border bg-card px-4 py-1.5 text-xs font-medium text-foreground/85 hover:border-primary/40">
+              Clear filters
+            </button>
+          )}
+          {cta}
+        </div>
       </div>
     </div>
   );
