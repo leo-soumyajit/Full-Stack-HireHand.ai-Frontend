@@ -42,10 +42,12 @@ const App = () => (
           <BrowserRouter>
             <Routes>
               <Route path="/" element={seek(<Index />)} />
-              <Route path="/login" element={<Login />} />
-              <Route path="/signup" element={<Signup />} />
-              <Route path="/forgot-password" element={<ForgotPassword />} />
-              <Route path="/reset-password" element={<ResetPassword />} />
+              {/* HR public auth pages share the seeker scope so both portals
+                  look consistent in dark + light; HR Dashboard keeps its own. */}
+              <Route path="/login" element={seek(<Login />)} />
+              <Route path="/signup" element={seek(<Signup />)} />
+              <Route path="/forgot-password" element={seek(<ForgotPassword />)} />
+              <Route path="/reset-password" element={seek(<ResetPassword />)} />
               <Route 
                 path="/dashboard" 
                 element={

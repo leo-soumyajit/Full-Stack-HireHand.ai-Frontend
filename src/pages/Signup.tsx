@@ -212,8 +212,14 @@ export default function Signup() {
               <Sparkles className="h-7 w-7 text-primary-foreground" />
             </div>
           </div>
+          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary ring-1 ring-primary/20">
+            Recruiter / HR
+          </span>
           <h1 className="text-3xl font-bold font-display tracking-tight text-foreground">Create an Account</h1>
           <p className="text-muted-foreground text-sm">Start hiring the top 1% correctly with AI</p>
+          <p className="text-xs text-muted-foreground">
+            Looking for a job? <Link to="/seeker/signup" className="text-primary hover:underline">Create a job-seeker profile</Link>
+          </p>
         </div>
 
         <div className="relative glass-strong rounded-2xl overflow-hidden min-h-[500px]">
@@ -278,14 +284,14 @@ export default function Signup() {
                       
                       {/* Autocomplete Dropdown */}
                       {showSuggestions && (formData.company_name.length > 1) && (
-                        <div className="absolute z-50 w-full mt-1 bg-[#1a1a1e] border border-border/50 rounded-xl shadow-xl overflow-hidden glass-strong max-h-64 overflow-y-auto custom-scrollbar">
+                        <div className="absolute z-50 w-full mt-1 bg-popover border border-border/50 rounded-xl shadow-xl overflow-hidden max-h-64 overflow-y-auto custom-scrollbar">
                           {suggestions.length > 0 ? (
                             <div className="p-1">
                               {suggestions.map((company) => (
                                 <div 
                                   key={company.domain}
                                   onClick={() => selectCompany(company)}
-                                  className="flex items-center gap-3 p-2 hover:bg-white/5 rounded-lg cursor-pointer transition-colors"
+                                  className="flex items-center gap-3 p-2 hover:bg-muted rounded-lg cursor-pointer transition-colors"
                                 >
                                   <img 
                                       src={`https://www.google.com/s2/favicons?domain=${company.domain}&sz=128`} 
