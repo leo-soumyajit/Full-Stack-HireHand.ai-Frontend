@@ -100,7 +100,7 @@ export default function JobBoard() {
   const clearAll = () => { setLevels(new Set()); setDateWindow(null); setRemoteOnly(false); };
   const toggleLevel = (lvl: string) => {
     const next = new Set(levels);
-    next.has(lvl) ? next.delete(lvl) : next.add(lvl);
+    if (!next.delete(lvl)) next.add(lvl);
     setLevels(next);
   };
   const activeFilterCount = levels.size + (dateWindow != null ? 1 : 0) + (remoteOnly ? 1 : 0);
@@ -126,8 +126,7 @@ export default function JobBoard() {
     if (!isAuth) return <>Find a job that <span className="text-primary">fits you</span></>;
     const name = seeker?.name?.split(' ')[0] || 'there';
     if (!canPersonalise) return <>Hi {name}, <span className="text-primary">let's find your next role</span></>;
-    const role = seeker?.current_role || seeker?.headline || 'your profile';
-    return <>Hi {name}, <span className="text-primary">{recs!.length}</span> roles match your <span className="whitespace-nowrap">{role}</span></>;
+    return <>Hi {name}, <span className="text-primary">{recs!.length}</span> {recs!.length === 1 ? 'job fits' : 'jobs fit'} your profile</>;
   })();
 
   return (
@@ -331,14 +330,13 @@ export default function JobBoard() {
                     <JobCard
                       key={j.id}
                       job={j}
-                      matchPercent={r?.match_percent}
+                      fit={r?.fit}
                       reason={r?.reason}
                       matchedSkills={r?.matched_skills}
                       missingSkills={r?.missing_skills}
                       alreadyApplied={r?.already_applied}
                       saved={r?.saved}
                       daysAgo={r?.days_ago ?? daysSince(j.published_at)}
-                      breakdown={r?.breakdown}
                     />
                   );
                 })}

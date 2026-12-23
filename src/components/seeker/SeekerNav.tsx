@@ -1,5 +1,5 @@
 import { Link, useNavigate, NavLink } from 'react-router-dom';
-import { Briefcase, LayoutDashboard, LogOut, User, Moon, Sun, Building } from 'lucide-react';
+import { Briefcase, LayoutDashboard, LogOut, User, Moon, Sun, Building, Search } from 'lucide-react';
 import { useSeekerStore } from '@/store/seekerStore';
 import { useTheme } from '@/components/ThemeProvider';
 import { cn } from '@/lib/utils';
@@ -27,7 +27,7 @@ export function SeekerNav() {
   const navigate = useNavigate();
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) => cn(
-    'inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+    'inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-medium transition-colors sm:px-3',
     isActive
       ? 'bg-[hsl(var(--primary)/0.12)] text-[hsl(var(--primary))]'
       : 'text-[hsl(var(--seeker-text-muted))] hover:text-[hsl(var(--seeker-text))]',
@@ -40,17 +40,19 @@ export function SeekerNav() {
           <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[hsl(var(--primary))] text-[hsl(var(--primary-foreground))]">
             <Briefcase className="h-5 w-5" />
           </div>
-          <span className="font-display text-lg font-bold tracking-tight text-[hsl(var(--seeker-text))]">
+          <span className="font-display whitespace-nowrap text-base font-bold sm:text-lg tracking-tight text-[hsl(var(--seeker-text))]">
             HireHand<span className="text-[hsl(var(--primary))]"> Jobs</span>
           </span>
         </Link>
 
-        <nav className="flex items-center gap-1">
-          <NavLink to="/jobs" end className={navLinkClass}>Browse jobs</NavLink>
+        <nav className="flex items-center gap-0.5 sm:gap-1">
+          <NavLink to="/jobs" end className={(s) => cn(navLinkClass(s), !isAuthenticated && 'hidden sm:inline-flex')} aria-label="Browse jobs">
+            <Search className="h-4 w-4 sm:hidden" /> <span className="hidden sm:inline">Browse jobs</span>
+          </NavLink>
 
           {isAuthenticated ? (
             <>
-              <NavLink to="/seeker/dashboard" className={navLinkClass}>
+              <NavLink to="/seeker/dashboard" className={navLinkClass} aria-label="Dashboard">
                 <LayoutDashboard className="h-4 w-4" /> <span className="hidden sm:inline">Dashboard</span>
               </NavLink>
 
@@ -85,15 +87,15 @@ export function SeekerNav() {
               </Link>
               <Link
                 to="/seeker/login"
-                className="rounded-full px-3 py-1.5 text-sm font-medium text-[hsl(var(--seeker-text-muted))] hover:text-[hsl(var(--seeker-text))]"
+                className="whitespace-nowrap rounded-full px-2 py-1.5 text-sm font-medium sm:px-3 text-[hsl(var(--seeker-text-muted))] hover:text-[hsl(var(--seeker-text))]"
               >
                 Sign in
               </Link>
               <Link
                 to="/seeker/signup"
-                className="rounded-full bg-[hsl(var(--primary))] px-4 py-1.5 text-sm font-semibold text-[hsl(var(--primary-foreground))] hover:opacity-90"
+                className="whitespace-nowrap rounded-full bg-[hsl(var(--primary))] px-4 py-1.5 text-sm font-semibold text-[hsl(var(--primary-foreground))] hover:opacity-90"
               >
-                Get started
+                <span className="sm:hidden">Sign up</span><span className="hidden sm:inline">Get started</span>
               </Link>
             </>
           )}

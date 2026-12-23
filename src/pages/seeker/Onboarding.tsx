@@ -34,7 +34,7 @@ export default function Onboarding() {
   }, []);
 
   const set = <K extends keyof Seeker>(k: K, v: Seeker[K]) => setForm((f) => ({ ...f, [k]: v }));
-  const setPref = (k: string, v: any) => setForm((f) => ({ ...f, preferences: { ...(f.preferences || {}), [k]: v } }));
+  const setPref = (k: string, v: unknown) => setForm((f) => ({ ...f, preferences: { ...(f.preferences || {}), [k]: v } }));
 
   const onResume = async (file?: File) => {
     if (!file) return;
@@ -137,10 +137,10 @@ export default function Onboarding() {
 
           {/* Preferences */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Desired roles (comma separated)" value={(form.preferences?.desired_roles || []).join(', ')}
-              onChange={(v) => setPref('desired_roles', v.split(',').map((x) => x.trim()).filter(Boolean))} />
-            <Input label="Preferred locations (comma separated)" value={(form.preferences?.preferred_locations || []).join(', ')}
-              onChange={(v) => setPref('preferred_locations', v.split(',').map((x) => x.trim()).filter(Boolean))} />
+            <ListInput label="Desired roles (comma separated)" items={form.preferences?.desired_roles || []}
+              onChange={(v) => setPref('desired_roles', v)} />
+            <ListInput label="Preferred locations (comma separated)" items={form.preferences?.preferred_locations || []}
+              onChange={(v) => setPref('preferred_locations', v)} />
             <div className="space-y-2">
               <label className="text-sm font-medium">Job type</label>
               <select value={form.preferences?.job_type || ''} onChange={(e) => setPref('job_type', e.target.value || null)}
@@ -170,4 +170,13 @@ function Input({ label, value, onChange, type = 'text', placeholder }: { label: 
         className="w-full rounded-xl border border-border/60 bg-background/60 px-3 py-2 text-sm outline-none focus:border-primary" />
     </div>
   );
+}
+
+/** Comma-separated list. Keeps the raw text while typing so a trailing comma or space isn't eaten. */
+function ListInput({ label, items, onChange }: { label: string; items: string[]; onChange: (v: string[]) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const joined = items.join(', ');
+  const parse = (t: string) => t.split(',').map((x) => x.trim()).filter(Boolean);
+  const text = draft !== null && parse(draft).join(', ') === joined ? draft : joined;
+  return <Input label={label} value={text} onChange={(t) => { setDraft(t); onChange(parse(t)); }} />;
 }

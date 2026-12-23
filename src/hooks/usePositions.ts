@@ -16,8 +16,8 @@ interface UsePositionsReturn {
   isLoading: boolean;
   error: string | null;
   refetch: () => Promise<void>;
-  createPosition: (data: { title: string; business_unit: string; location: string; level: string }) => Promise<ApiPosition>;
-  updatePosition: (id: string, data: Partial<{ title: string; business_unit: string; location: string; level: string }>) => Promise<void>;
+  createPosition: (data: { title: string; business_unit: string; location: string; level: string; years_of_experience?: string }) => Promise<ApiPosition>;
+  updatePosition: (id: string, data: Partial<{ title: string; business_unit: string; location: string; level: string; years_of_experience?: string }>) => Promise<void>;
   deletePosition: (id: string) => Promise<void>;
   setPositionStatus: (id: string, status: 'Active' | 'Closed') => Promise<void>;
   setPositionPublish: (id: string, isPublished: boolean) => Promise<void>;
@@ -54,13 +54,13 @@ export function usePositions(): UsePositionsReturn {
     fetchPositions();
   }, [fetchPositions]);
 
-  const createPosition = useCallback(async (data: { title: string; business_unit: string; location: string; level: string }) => {
+  const createPosition = useCallback(async (data: { title: string; business_unit: string; location: string; level: string; years_of_experience?: string }) => {
     const newPos = await positionsApi.create(data);
     setPositions(prev => [newPos, ...prev]);
     return newPos;
   }, []);
 
-  const updatePosition = useCallback(async (id: string, data: Partial<{ title: string; business_unit: string; location: string; level: string }>) => {
+  const updatePosition = useCallback(async (id: string, data: Partial<{ title: string; business_unit: string; location: string; level: string; years_of_experience?: string }>) => {
     const updated = await positionsApi.update(id, data);
     setPositions(prev => prev.map(p => p.id === id ? updated : p));
   }, []);

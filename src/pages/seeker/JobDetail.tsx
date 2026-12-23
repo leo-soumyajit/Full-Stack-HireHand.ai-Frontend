@@ -4,25 +4,18 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   MapPin, Users, Loader2, ArrowLeft, CheckCircle2, Briefcase,
   GraduationCap, ListChecks, Bookmark, BookmarkCheck, Clock, Share2,
-  Sparkles, Zap, Building2, Target, ArrowRight, TrendingUp,
+  Sparkles, Zap, Building2, ArrowRight, Info,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { SeekerNav } from '@/components/seeker/SeekerNav';
 import { JobCard } from '@/components/seeker/JobCard';
 import { CompanyAvatar } from '@/components/seeker/CompanyAvatar';
-import { seekerApi, type MatchBreakdown } from '@/lib/seekerApi';
+import { seekerApi, type Job, type Recommendation } from '@/lib/seekerApi';
 import { useSeekerStore } from '@/store/seekerStore';
 import { fromDays, fromISO } from '@/lib/timeago';
 import { cn } from '@/lib/utils';
 
 type TabId = 'overview' | 'match' | 'company';
-
-function barColor(score: number) {
-  if (score >= 75) return 'bg-primary';
-  if (score >= 55) return 'bg-sky-500';
-  if (score >= 35) return 'bg-amber-500';
-  return 'bg-muted-foreground/40';
-}
 
 export default function JobDetail() {
   const { id = '' } = useParams();
@@ -52,7 +45,6 @@ export default function JobDetail() {
     enabled: isAuthenticated,
   });
   const rec = recs?.find((r) => r.job.id === id);
-  const breakdown: MatchBreakdown | null | undefined = rec?.breakdown;
 
   const alreadyApplied = applied || !!myApps?.some((a) => a.position_id === id);
   const [localSaved, setLocalSaved] = useState<boolean | undefined>(undefined);
@@ -188,9 +180,7 @@ export default function JobDetail() {
           {/* tabs */}
           <div className="mt-6 flex items-center gap-1 border-t border-border/60 pt-3">
             <Tab id="overview" active={tab} set={setTab}>Overview</Tab>
-            <Tab id="match" active={tab} set={setTab} badge={typeof rec?.match_percent === 'number' ? `${rec.match_percent}%` : undefined}>
-              How you match
-            </Tab>
+            <Tab id="match" active={tab} set={setTab}>How you match</Tab>
             <Tab id="company" active={tab} set={setTab}>Company</Tab>
           </div>
         </div>
@@ -201,7 +191,7 @@ export default function JobDetail() {
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <div className="space-y-6">
             {tab === 'overview' && <OverviewTab job={job} matched={rec?.matched_skills} />}
-            {tab === 'match' && <MatchTab rec={rec} isAuth={isAuthenticated} />}
+            {tab === 'match' && <MatchTab rec={rec} isAuth={isAuthenticated} hasResume={!!seeker?.has_resume} />}
             {tab === 'company' && <CompanyTab job={job} />}
 
             {/* Similar roles */}
@@ -218,7 +208,6 @@ export default function JobDetail() {
                     <JobCard
                       key={r.job.id}
                       job={r.job}
-                      matchPercent={r.match_percent}
                       matchedSkills={r.matched_skills}
                       missingSkills={r.missing_skills}
                       alreadyApplied={r.already_applied}
@@ -235,11 +224,11 @@ export default function JobDetail() {
           {/* right rail — persistent match card */}
           <aside className="h-fit space-y-4 lg:sticky lg:top-20">
             {rec ? (
-              <MatchSummaryCard rec={rec} breakdown={breakdown} />
+              <MatchSummaryCard rec={rec} />
             ) : !isAuthenticated ? (
               <div className="rounded-2xl border border-primary/20 bg-card p-5">
                 <Sparkles className="mb-2 h-5 w-5 text-primary" />
-                <h3 className="font-display font-semibold text-foreground">See your match score</h3>
+                <h3 className="font-display font-semibold text-foreground">See how you match</h3>
                 <p className="mt-1 text-xs text-muted-foreground">Sign in to see how well this role fits you.</p>
                 <Link
                   to="/seeker/login"
@@ -249,6 +238,8 @@ export default function JobDetail() {
                   Sign in <ArrowRight className="h-3.5 w-3.5" />
                 </Link>
               </div>
+            ) : seeker?.has_resume ? (
+              recs && <div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">{NOT_A_FIT}</div>
             ) : (
               <div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
                 Upload your resume to see how well you match.
@@ -280,8 +271,8 @@ export default function JobDetail() {
 }
 
 // ─── Tabs + sub-sections ────────────────────────────────────────
-function Tab({ id, active, set, children, badge }: {
-  id: TabId; active: TabId; set: (t: TabId) => void; children: React.ReactNode; badge?: string;
+function Tab({ id, active, set, children }: {
+  id: TabId; active: TabId; set: (t: TabId) => void; children: React.ReactNode;
 }) {
   const is = id === active;
   return (
@@ -293,18 +284,15 @@ function Tab({ id, active, set, children, badge }: {
       )}
     >
       {children}
-      {badge && (
-        <span className={cn('rounded-full px-1.5 py-0 text-[10px] font-bold',
-          is ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground')}>
-          {badge}
-        </span>
-      )}
       {is && <span className="absolute inset-x-3 -bottom-[13px] h-0.5 rounded-full bg-primary" />}
     </button>
   );
 }
 
-function OverviewTab({ job, matched }: { job: ReturnType<typeof useQuery<typeof seekerApi.getJob>> extends never ? never : NonNullable<Awaited<ReturnType<typeof seekerApi.getJob>>>; matched?: string[] }) {
+function OverviewTab({ job, matched }: { job: Job; matched?: string[] }) {
+  const isPhrase = (s: string) => s.split(' ').length <= 4;
+  const chips = job.key_skills?.length ? job.key_skills : job.skills.filter(isPhrase);
+  const sentences = job.skills.filter((s) => !isPhrase(s));
   return (
     <div className="space-y-6 rounded-2xl border border-border bg-card p-6">
       {job.purpose && (
@@ -317,12 +305,12 @@ function OverviewTab({ job, matched }: { job: ReturnType<typeof useQuery<typeof 
       <RoleList icon={<Briefcase className="h-4 w-4 text-primary" />} title="Experience you'll bring" items={job.experience} />
       <RoleList icon={<GraduationCap className="h-4 w-4 text-primary" />} title="Education" items={job.education} />
 
-      {job.skills?.length > 0 && (
+      {chips.length > 0 && (
         <section>
-          <h2 className="font-display mb-2 text-lg font-bold text-foreground">Skills</h2>
+          <h2 className="font-display mb-2 text-lg font-bold text-foreground">Key skills</h2>
           <div className="flex flex-wrap gap-2">
-            {job.skills.map((s) => {
-              const hit = matched?.some((m) => m.toLowerCase() === s.toLowerCase());
+            {chips.map((s) => {
+              const hit = matched?.includes(s);
               return (
                 <span key={s} className={cn(
                   'rounded-md px-2.5 py-1 text-xs font-medium ring-1',
@@ -336,108 +324,76 @@ function OverviewTab({ job, matched }: { job: ReturnType<typeof useQuery<typeof 
           </div>
         </section>
       )}
+      <RoleList icon={<CheckCircle2 className="h-4 w-4 text-primary" />} title="What they're looking for" items={sentences} />
     </div>
   );
 }
 
-function MatchTab({ rec, isAuth }: { rec: NonNullable<ReturnType<typeof useSeekerStore.getState>>['seeker'] extends never ? never : any; isAuth: boolean }) {
-  if (!isAuth) {
+function MatchTab({ rec, isAuth, hasResume }: { rec?: Recommendation; isAuth: boolean; hasResume: boolean }) {
+  if (!isAuth || !rec) {
     return (
-      <div className="rounded-2xl border border-border bg-card p-6 text-center text-muted-foreground">
-        <Sparkles className="mx-auto mb-2 h-6 w-6 text-primary" />
-        <p>Sign in to see how well you match.</p>
+      <div className="rounded-2xl border border-border bg-card p-6 text-center text-sm text-muted-foreground">
+        {!isAuth ? 'Sign in to see how this role fits you.'
+          : hasResume ? NOT_A_FIT
+          : 'Upload your resume to see how this role fits you.'}
       </div>
     );
   }
-  if (!rec) {
-    return (
-      <div className="rounded-2xl border border-border bg-card p-6 text-center text-muted-foreground">
-        We can't compute a match yet — please complete your profile first.
-      </div>
-    );
-  }
-  const b = rec.breakdown;
   return (
     <div className="space-y-5 rounded-2xl border border-border bg-card p-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="font-display text-lg font-bold text-foreground">How you match</h2>
-          <p className="text-xs text-muted-foreground">Our multi-factor score with per-signal breakdown</p>
-        </div>
-        <div className="inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1.5 text-sm font-bold text-white">
-          <Target className="h-3.5 w-3.5" /> {rec.match_percent}%
-        </div>
-      </header>
-
-      {rec.reason && (
-        <p className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm italic leading-relaxed text-foreground/85">
-          <Sparkles className="mr-1 inline h-4 w-4 text-primary" />
-          {rec.reason}
-        </p>
-      )}
-
-      {b && (
-        <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-          {([
-            ['Skills', b.skills.score, b.skills.weight, undefined],
-            ['Semantic fit', b.semantic.score, b.semantic.weight, b.semantic.available ? undefined : 'AI off'],
-            ['Experience', b.experience.score, b.experience.weight, b.experience.reason],
-            ['Title relevance', b.title.score, b.title.weight, b.title.reason],
-            ['Location', b.location.score, b.location.weight, b.location.reason],
-            ['Posted', b.recency.score, b.recency.weight, fromDays(b.recency.days_ago)],
-          ] as [string, number, number, string | undefined][]).map(([label, score, weight, note]) => (
-            <div key={label}>
-              <div className="mb-1 flex items-baseline justify-between text-xs">
-                <span className="font-medium text-foreground/85">{label}</span>
-                <span className="font-semibold text-foreground">{score}<span className="text-[10px] text-muted-foreground/70"> / weight {weight}</span></span>
-              </div>
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                <div className={cn('h-full rounded-full', barColor(score))} style={{ width: `${score}%` }} />
-              </div>
-              {note && <p className="mt-1 text-[10px] text-muted-foreground">{note}</p>}
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* matched + missing */}
-      {(rec.matched_skills?.length || rec.missing_skills?.length) && (
-        <div className="grid gap-4 sm:grid-cols-2">
-          {rec.matched_skills?.length > 0 && (
-            <div>
-              <h3 className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Skills you have
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {rec.matched_skills.map((s: string) => (
-                  <span key={s} className="rounded-md bg-emerald-500/15 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-300 ring-1 ring-emerald-500/20">
-                    {s}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-          {rec.missing_skills?.length > 0 && (
-            <div>
-              <h3 className="mb-2 inline-flex items-center gap-1 text-xs font-semibold text-muted-foreground">
-                <TrendingUp className="h-3.5 w-3.5" /> Skills to add
-              </h3>
-              <div className="flex flex-wrap gap-1.5">
-                {rec.missing_skills.slice(0, 8).map((s: string) => (
-                  <span key={s} className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground ring-1 ring-border">
-                    + {s}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+      <h2 className="font-display text-lg font-bold text-foreground">How you match</h2>
+      {rec.reason && <p className="text-sm leading-relaxed text-foreground/85">{rec.reason}</p>}
+      <FitFacts rec={rec} />
+      <div className="grid gap-5 border-t border-border/60 pt-5 sm:grid-cols-2">
+        <SkillChips title="Skills you have" skills={rec.matched_skills} have />
+        <SkillChips title="Also asked for" skills={rec.missing_skills} />
+      </div>
     </div>
   );
 }
 
-function CompanyTab({ job }: { job: any }) {
+const NOT_A_FIT = "This role isn't a close fit for the skills and experience on your profile.";
+
+function FitFacts({ rec }: { rec: Recommendation }) {
+  const b = rec.breakdown;
+  const facts = [
+    b?.experience.reason && { text: b.experience.reason, good: b.experience.score >= 100 },
+    b?.location.reason && { text: b.location.reason, good: b.location.score >= 100 },
+  ].filter(Boolean) as { text: string; good: boolean }[];
+  if (!facts.length) return null;
+  return (
+    <ul className="space-y-2 text-sm text-foreground/85">
+      {facts.map((f) => (
+        <li key={f.text} className="flex items-start gap-2">
+          {f.good
+            ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+            : <Info className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />}
+          {f.text}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function SkillChips({ title, skills, have }: { title: string; skills: string[]; have?: boolean }) {
+  if (!skills?.length) return null;
+  return (
+    <div>
+      <h3 className="mb-2 text-xs font-semibold text-muted-foreground">{title}</h3>
+      <div className="flex flex-wrap gap-1.5">
+        {skills.slice(0, 10).map((s) => (
+          <span key={s} className={cn('rounded-md px-2 py-0.5 text-xs ring-1',
+            have ? 'bg-emerald-500/15 font-medium text-emerald-700 ring-emerald-500/20 dark:text-emerald-300'
+              : 'bg-muted text-muted-foreground ring-border')}>
+            {s}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function CompanyTab({ job }: { job: Job }) {
   return (
     <div className="rounded-2xl border border-border bg-card p-6">
       <div className="flex items-center gap-4">
@@ -455,47 +411,15 @@ function CompanyTab({ job }: { job: any }) {
   );
 }
 
-function MatchSummaryCard({ rec, breakdown }: { rec: any; breakdown: MatchBreakdown | null | undefined }) {
+function MatchSummaryCard({ rec }: { rec: Recommendation }) {
   return (
-    <div className="rounded-2xl border border-primary/20 bg-card p-5">
-      <div className="mb-3 flex items-center justify-between">
-        <h3 className="inline-flex items-center gap-1.5 font-display text-sm font-semibold text-foreground">
-          <Sparkles className="h-4 w-4 text-primary" /> Your match
-        </h3>
-        <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-white">{rec.match_percent}%</span>
-      </div>
-      {breakdown && (
-        <div className="space-y-2">
-          {([
-            ['Skills', breakdown.skills.score],
-            ['Semantic', breakdown.semantic.score],
-            ['Experience', breakdown.experience.score],
-            ['Location', breakdown.location.score],
-          ] as [string, number][]).map(([label, score]) => (
-            <div key={label}>
-              <div className="mb-1 flex items-baseline justify-between text-[11px] text-muted-foreground">
-                <span>{label}</span>
-                <span className="font-semibold text-foreground">{score}</span>
-              </div>
-              <div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-                <div className={cn('h-full rounded-full', barColor(score))} style={{ width: `${score}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-      {rec.missing_skills?.length > 0 && (
-        <div className="mt-4 border-t border-border/60 pt-3">
-          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Close the gap</p>
-          <div className="flex flex-wrap gap-1.5">
-            {rec.missing_skills.slice(0, 5).map((s: string) => (
-              <span key={s} className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground ring-1 ring-border">
-                + {s}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
+    <div className="space-y-4 rounded-2xl border border-primary/20 bg-card p-5">
+      <h3 className="font-display text-sm font-semibold text-foreground">
+        {rec.fit === 'strong' ? 'Strong match for you' : 'Good match for you'}
+      </h3>
+      <FitFacts rec={rec} />
+      <SkillChips title="Skills you have" skills={rec.matched_skills.slice(0, 6)} have />
+      <SkillChips title="Also asked for" skills={rec.missing_skills.slice(0, 5)} />
     </div>
   );
 }

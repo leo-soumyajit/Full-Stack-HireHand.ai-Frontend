@@ -138,7 +138,7 @@ export function PositionsView({ onViewPosition }: PositionsViewProps) {
       const nextVersion = (createdPosition.jd_versions?.length ?? 0) + 1;
       await saveJD(createdPosition.id, generatedJD, nextVersion);
       setCreatedPosition((p) => p ? { ...p, jd: generatedJD } : p);
-      toast({ title: "JD Generated!", description: "AI-generated JD saved to your position." });
+      toast({ title: "JD Generated!", description: "Saved, and the job is now live on the job board." });
     } catch (error) {
       toast({ title: "Generation failed", description: error instanceof Error ? error.message : "Failed to generate JD", variant: "destructive" });
     } finally {

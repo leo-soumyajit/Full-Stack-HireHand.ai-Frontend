@@ -90,6 +90,7 @@ export function PositionDetail({ positionId, onBack }: PositionDetailProps) {
   }, { replace: true });
 
   const { positions, saveJD, saveL1Questions, addCandidate, deleteCandidate, getCandidates, isLoading, setCandidatesCount, setPositionPublish } = usePositions();
+  const { toast } = useToast();
   const [publishing, setPublishing] = useState(false);
 
   // EOS-IA Psychometric state
@@ -103,8 +104,10 @@ export function PositionDetail({ positionId, onBack }: PositionDetailProps) {
   }, [positionId, positions]);
 
   const handleJDSaved = useCallback(async (jd: ApiPositionJD, versionCounter: number) => {
+    const isFirstJD = !position?.jd;
     await saveJD(positionId, jd, versionCounter);
-  }, [positionId, saveJD]);
+    if (isFirstJD) toast({ title: "Live on the job board", description: "Use the Published button to take it down." });
+  }, [positionId, position?.jd, saveJD, toast]);
 
   const loadPsychProfile = useCallback(async () => {
     setPsychProfileLoading(true);
@@ -125,7 +128,6 @@ export function PositionDetail({ positionId, onBack }: PositionDetailProps) {
     } finally { setPsychProfileLoading(false); }
   }, [positionId]);
 
-  const { toast } = useToast();
   // Auto-load saved psychometric profile when Psychometrics tab opens
   useEffect(() => {
     if (activeTab === "psychometrics" && !psychProfile && !psychProfileLoading) {

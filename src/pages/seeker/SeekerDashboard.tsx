@@ -68,7 +68,7 @@ export default function SeekerDashboard() {
         <WelcomeStrip
           seeker={seeker}
           newToday={newToday}
-          topMatches={topPicks.length + morePicks.length}
+          topMatches={recs?.length || 0}
           applications={apps?.length || 0}
           inProgress={interviewCount}
         />
@@ -93,7 +93,7 @@ export default function SeekerDashboard() {
               title="Jobs picked for you"
               subtitle={canShowPicks(seeker, recs)
                 ? (recs && recs.length > 0
-                    ? `${recs.length} role${recs.length === 1 ? '' : 's'} match your profile`
+                    ? `${recs.length} ${recs.length === 1 ? 'role fits' : 'roles fit'} your profile`
                     : 'Only roles that fit your profile')
                 : 'Complete your profile to unlock'}
               action={recs && recs.length > 4 ? <Link to="/jobs" className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline">See all <ArrowRight className="h-3.5 w-3.5" /></Link> : undefined}
@@ -115,14 +115,13 @@ export default function SeekerDashboard() {
                     <JobCard
                       key={r.job.id}
                       job={r.job}
-                      matchPercent={r.match_percent}
+                      fit={r.fit}
                       reason={r.reason}
                       matchedSkills={r.matched_skills}
                       missingSkills={r.missing_skills}
                       alreadyApplied={r.already_applied}
                       saved={r.saved}
                       daysAgo={r.days_ago}
-                      breakdown={r.breakdown}
                     />
                   ))}
                 </div>
@@ -130,19 +129,18 @@ export default function SeekerDashboard() {
             </Section>
 
             {morePicks.length > 0 && (
-              <Section title="More roles for you" subtitle="Ranked by match score">
+              <Section title="More roles for you" subtitle="Also a good fit for your profile">
                 <div className="grid gap-4 sm:grid-cols-2">
                   {morePicks.map((r) => (
                     <JobCard
                       key={r.job.id}
                       job={r.job}
-                      matchPercent={r.match_percent}
+                      fit={r.fit}
                       matchedSkills={r.matched_skills}
                       missingSkills={r.missing_skills}
                       alreadyApplied={r.already_applied}
                       saved={r.saved}
                       daysAgo={r.days_ago}
-                      breakdown={r.breakdown}
                     />
                   ))}
                 </div>
@@ -179,7 +177,7 @@ export default function SeekerDashboard() {
                     <JobCard
                       key={r.job.id}
                       job={r.job}
-                      matchPercent={r.match_percent}
+                      fit={r.fit}
                       matchedSkills={r.matched_skills}
                       missingSkills={r.missing_skills}
                       alreadyApplied={r.already_applied}
@@ -237,11 +235,11 @@ export default function SeekerDashboard() {
                 <h3 className="mb-1 flex items-center gap-1.5 font-display text-sm font-semibold text-foreground">
                   <TrendingUp className="h-4 w-4 text-primary" /> Skills in demand
                 </h3>
-                <p className="mb-3 text-xs text-muted-foreground">Add these to unlock {Math.min(skillGaps.reduce((a, b) => a + b.count, 0), 15)}+ more matches:</p>
+                <p className="mb-3 text-xs text-muted-foreground">Often asked for in the roles that suit you:</p>
                 <div className="flex flex-wrap gap-1.5">
                   {skillGaps.map((g) => (
                     <span key={g.skill} className="rounded-md bg-primary/10 px-2 py-1 text-xs font-medium text-primary ring-1 ring-primary/20">
-                      {g.skill} <span className="opacity-60">×{g.count}</span>
+                      {g.skill}
                     </span>
                   ))}
                 </div>
@@ -305,7 +303,7 @@ function WelcomeStrip({
       </div>
       <div className="grid grid-cols-2 gap-px bg-border sm:grid-cols-4">
         <Stat icon={<Sparkles />} label="New today" value={newToday} />
-        <Stat icon={<Target />} label="Top matches" value={topMatches} />
+        <Stat icon={<Target />} label="Matching jobs" value={topMatches} />
         <Stat icon={<Briefcase />} label="Applications" value={applications} />
         <Stat icon={<Zap />} label="In progress" value={inProgress} />
       </div>
@@ -357,9 +355,6 @@ function AppRow({ app }: { app: Application }) {
           </span>
         </p>
       </div>
-      {typeof app.match_percent === 'number' && (
-        <span className="hidden text-xs text-muted-foreground sm:block">{app.match_percent}% match</span>
-      )}
       <span className={cn('shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1', STATUS_STYLE[app.status] || 'bg-muted text-muted-foreground ring-border')}>
         {app.status}
       </span>

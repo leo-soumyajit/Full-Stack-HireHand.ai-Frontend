@@ -64,6 +64,7 @@ export interface Job {
   purpose: string;
   responsibilities: string[];
   skills: string[];
+  key_skills?: string[];
   education: string[];
   experience: string[];
   published_at?: string | null;
@@ -89,7 +90,9 @@ export interface MatchBreakdown {
 
 export interface Recommendation {
   job: Job;
+  /** Ordering only. Never shown to the user. */
   match_percent: number;
+  fit?: 'strong' | 'good';
   matched_skills: string[];
   missing_skills: string[];
   reason?: string | null;

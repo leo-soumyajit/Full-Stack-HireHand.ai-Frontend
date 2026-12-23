@@ -6,7 +6,7 @@ import {
   Clock, Briefcase, Loader2, Zap, Flame, Award,
 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { seekerApi, type Job, type MatchBreakdown } from '@/lib/seekerApi';
+import { seekerApi, type Job, type Recommendation } from '@/lib/seekerApi';
 import { fromDays } from '@/lib/timeago';
 import { useSeekerStore } from '@/store/seekerStore';
 import { cn } from '@/lib/utils';
@@ -14,39 +14,19 @@ import { CompanyAvatar } from '@/components/seeker/CompanyAvatar';
 
 interface Props {
   job: Job;
-  matchPercent?: number;
+  fit?: Recommendation['fit'];
   reason?: string | null;
   matchedSkills?: string[];
   missingSkills?: string[];
   alreadyApplied?: boolean;
   saved?: boolean;
   daysAgo?: number | null;
-  breakdown?: MatchBreakdown | null;
   compact?: boolean;
-}
-
-/**
- * Match pill — adapts to both light and dark variants.
- * Colours use the seeker-scope hsl tokens so they shift automatically.
- */
-function matchPill(p?: number) {
-  if (p == null) return 'bg-muted text-muted-foreground ring-border';
-  if (p >= 85) return 'bg-primary text-primary-foreground ring-primary';
-  if (p >= 70) return 'bg-primary/10 text-primary ring-primary/25';
-  if (p >= 50) return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 ring-amber-500/30';
-  return 'bg-muted text-muted-foreground ring-border';
-}
-
-function barColor(score: number) {
-  if (score >= 75) return 'bg-primary';
-  if (score >= 55) return 'bg-sky-500';
-  if (score >= 35) return 'bg-amber-500';
-  return 'bg-muted-foreground/40';
 }
 
 export function JobCard(props: Props) {
   const {
-    job, matchPercent, reason, matchedSkills = [], missingSkills = [],
+    job, fit, reason, matchedSkills = [], missingSkills = [],
     alreadyApplied, saved, daysAgo, compact,
   } = props;
 
@@ -76,8 +56,6 @@ export function JobCard(props: Props) {
     onError: () => { setHidden(false); toast({ title: 'Try again', variant: 'destructive' }); },
     onSuccess: () => { toast({ title: 'Hidden from recommendations' }); invalidate(); },
   });
-  // Mark barColor used by nothing in this file right now but keep for consumers
-  void barColor;
 
   if (hidden) return null;
 
@@ -88,11 +66,6 @@ export function JobCard(props: Props) {
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-foreground group-hover:text-primary">{job.title}</p>
           <p className="truncate text-xs text-muted-foreground">{job.company_name || 'Company'} · {job.location}</p>
-          {typeof matchPercent === 'number' && (
-            <span className={cn('mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1', matchPill(matchPercent))}>
-              {matchPercent}% match
-            </span>
-          )}
         </div>
       </Link>
     );
@@ -100,8 +73,8 @@ export function JobCard(props: Props) {
 
   // Smart badges
   const badges: { icon: React.ReactNode; label: string; cls: string }[] = [];
-  if (matchPercent != null && matchPercent >= 85) {
-    badges.push({ icon: <Award className="h-3 w-3" />, label: 'Top match', cls: 'bg-primary text-primary-foreground ring-primary' });
+  if (fit === 'strong') {
+    badges.push({ icon: <Award className="h-3 w-3" />, label: 'Strong match', cls: 'bg-primary/10 text-primary ring-primary/25' });
   }
   if (daysAgo != null && daysAgo <= 1) {
     badges.push({
@@ -118,6 +91,10 @@ export function JobCard(props: Props) {
     });
   }
 
+  const matched = matchedSkills.slice(0, 4);
+  const others = (matchedSkills.length || missingSkills.length ? missingSkills : job.key_skills ?? [])
+    .slice(0, 6 - matched.length);
+
   const snippet = (job.purpose || '').trim().slice(0, 240);
 
   return (
@@ -128,7 +105,7 @@ export function JobCard(props: Props) {
         </Link>
         <div className="min-w-0 flex-1">
           <Link to={`/jobs/${job.id}`} className="block">
-            <h3 className="font-display truncate text-[17px] font-semibold leading-tight text-foreground hover:text-primary">
+            <h3 className="font-display line-clamp-2 text-[17px] font-semibold leading-tight text-foreground hover:text-primary">
               {job.title}
             </h3>
             <p className="mt-1 truncate text-sm text-muted-foreground">
@@ -137,11 +114,6 @@ export function JobCard(props: Props) {
             </p>
           </Link>
         </div>
-        {typeof matchPercent === 'number' && (
-          <span className={cn('shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold tracking-tight ring-1', matchPill(matchPercent))}>
-            {matchPercent}%
-          </span>
-        )}
       </div>
 
       {badges.length > 0 && (
@@ -174,26 +146,18 @@ export function JobCard(props: Props) {
         </p>
       )}
 
-      {(matchedSkills.length > 0 || job.skills.length > 0) && (
+      {(matched.length > 0 || others.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-1.5">
-          {matchedSkills.slice(0, 4).map((s) => (
+          {matched.map((s) => (
             <span key={`m-${s}`} className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-500/20 dark:text-emerald-300">
               <CheckCircle2 className="h-3 w-3" /> {s}
             </span>
           ))}
-          {job.skills
-            .filter((s) => !matchedSkills.some((m) => m.toLowerCase() === s.toLowerCase()))
-            .slice(0, Math.max(0, 6 - matchedSkills.slice(0, 4).length))
-            .map((s) => (
-              <span key={`s-${s}`} className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground ring-1 ring-border">
-                {s}
-              </span>
-            ))}
-          {missingSkills.length > 0 && (
-            <span className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground ring-1 ring-border">
-              +{missingSkills.length} more
+          {others.map((s) => (
+            <span key={`s-${s}`} className="rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground ring-1 ring-border">
+              {s}
             </span>
-          )}
+          ))}
         </div>
       )}
 
